@@ -322,7 +322,7 @@ def _restore_canonical_dipole_rotation(element: xt.Bend) -> None:
         element.edge_exit_angle        *= -1
         element.edge_entry_angle_fdown *= -1
         element.edge_exit_angle_fdown  *= -1
-        for even_order in np.arange(0, element._order + 1, 2):
+        for even_order in np.arange(0, element.order + 1, 2):
             element.knl[even_order] *= -1
             element.ksl[even_order] *= -1
 
@@ -429,7 +429,7 @@ def reverse_line_survey_horizontal(line: xt.Line) -> xt.Line:
             env[bend].edge_exit_angle   *= -1
 
             # knl ksl Adjustments
-            order   = env[bend]._order
+            order   = env[bend].order
             for even_order in np.arange(0, order + 1, 2):
                 env[bend].knl[even_order] *= -1
                 env[bend].ksl[even_order] *= +1
@@ -453,7 +453,7 @@ def reverse_line_survey_horizontal(line: xt.Line) -> xt.Line:
         env[quad].k1s *= -1
 
         # knl ksl Adjustments
-        order   = env[quad]._order
+        order   = env[quad].order
         for even_order in np.arange(0, order + 1, 2):
             env[quad].knl[even_order] *= -1
             env[quad].ksl[even_order] *= +1
@@ -475,7 +475,7 @@ def reverse_line_survey_horizontal(line: xt.Line) -> xt.Line:
         env[sext].k2s *= +1
 
         # knl ksl Adjustments
-        order   = env[sext]._order
+        order   = env[sext].order
         for even_order in np.arange(0, order + 1, 2):
             env[sext].knl[even_order] *= -1
             env[sext].ksl[even_order] *= +1
@@ -497,7 +497,7 @@ def reverse_line_survey_horizontal(line: xt.Line) -> xt.Line:
         env[oct].k3s    *= -1
 
         # knl ksl Adjustments
-        order   = env[oct]._order
+        order   = env[oct].order
         for even_order in np.arange(0, order + 1, 2):
             env[oct].knl[even_order]  *= -1
             env[oct].ksl[even_order]  *= +1
@@ -544,7 +544,7 @@ def reverse_line_survey_horizontal(line: xt.Line) -> xt.Line:
             env[sol].ks *= -1
 
             # knl ksl Adjustments
-            order   = env[sol]._order
+            order   = env[sol].order
             for even_order in np.arange(0, order + 1, 2):
                 env[sol].knl[even_order]  *= -1
                 env[sol].ksl[even_order]  *= +1
@@ -704,7 +704,7 @@ def reverse_line_survey_vertical(line: xt.Line) -> xt.Line:
             env[bend].edge_exit_angle   *= +1
 
             # knl ksl Adjustments
-            order   = env[bend]._order
+            order   = env[bend].order
             for this_order in np.arange(0, order + 1):
                 env[bend].knl[this_order] *= +1
                 env[bend].ksl[this_order] *= -1
@@ -725,7 +725,7 @@ def reverse_line_survey_vertical(line: xt.Line) -> xt.Line:
         env[quad].k1s *= -1
 
         # knl ksl Adjustments
-        order   = env[quad]._order
+        order   = env[quad].order
         for this_order in np.arange(0, order + 1):
             env[quad].knl[this_order] *= +1
             env[quad].ksl[this_order] *= -1
@@ -744,7 +744,7 @@ def reverse_line_survey_vertical(line: xt.Line) -> xt.Line:
         env[sext].k2s *= -1
 
         # knl ksl Adjustments
-        order   = env[sext]._order
+        order   = env[sext].order
         for this_order in np.arange(0, order + 1):
             env[sext].knl[this_order] *= +1
             env[sext].ksl[this_order] *= -1
@@ -763,7 +763,7 @@ def reverse_line_survey_vertical(line: xt.Line) -> xt.Line:
         env[oct].k3s    *= -1
 
         # knl ksl Adjustments
-        order   = env[oct]._order
+        order   = env[oct].order
         for this_order in np.arange(0, order + 1):
             env[oct].knl[this_order]  *= +1
             env[oct].ksl[this_order]  *= -1
@@ -779,7 +779,7 @@ def reverse_line_survey_vertical(line: xt.Line) -> xt.Line:
     for mult in unique_mults:
 
         # knl ksl Adjustments
-        order   = env[mult]._order
+        order   = env[mult].order
         for this_order in np.arange(0, order + 1):
             env[mult].knl[this_order] *= +1
             env[mult].ksl[this_order] *= -1
@@ -804,7 +804,7 @@ def reverse_line_survey_vertical(line: xt.Line) -> xt.Line:
             env[sol].ks *= -1
 
             # knl ksl Adjustments
-            order   = env[sol]._order
+            order   = env[sol].order
             for this_order in np.arange(0, order + 1):
                 env[sol].knl[this_order]  *= +1
                 env[sol].ksl[this_order]  *= -1
