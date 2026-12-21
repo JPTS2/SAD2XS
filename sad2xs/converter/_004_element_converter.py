@@ -1312,7 +1312,7 @@ def convert_multipoles(
                 environment.new(
                     name        = mult_name,
                     prototype   = xt.Multipole,
-                    _isthick    = True,
+                    isthick     = True,
                     length      = divide_integrated_strength(length, n_slices),
                     knl         = [divide_integrated_strength(k, n_slices) for k in knl],
                     ksl         = [divide_integrated_strength(k, n_slices) for k in ksl],
@@ -1646,7 +1646,7 @@ def convert_multipoles(
         environment.new(
             name        = ele_name,
             prototype   = xt.Multipole,
-            _isthick    = True,
+            isthick     = True,
             length      = length,
             knl         = knl,
             ksl         = ksl,

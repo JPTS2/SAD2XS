@@ -17,9 +17,8 @@ Date:       2026-07-21
 # Required Packages
 ################################################################################
 import logging
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any
 
 import xtrack as xt
 
@@ -88,12 +87,9 @@ def log_section_heading(heading: str, mode: str = "section") -> None:
 @contextmanager
 def suppressed_xtrack_progress(active: bool = True) -> Iterator[None]:
     """
-    Temporarily replace xtrack's progress indicator with a passthrough.
+    Temporarily suppress Xtrack's progress indicator.
 
-    Prevents quiet-mode conversions from showing progress bars driven by
-    xtrack internals (e.g. `Line.replace_all_repeated_elements` when
-    reloading generated files), restoring xtrack's previous indicator
-    once the context exits.
+    Restore Xtrack's previous progress setting when the context exits.
 
     Parameters
     ----------
@@ -111,37 +107,9 @@ def suppressed_xtrack_progress(active: bool = True) -> Iterator[None]:
         yield
         return
 
-    from xtrack import progress_indicator as xt_progress
-
-    saved_cls       = xt_progress._config.default_indicator_cls
-    saved_options   = xt_progress._config.default_options
-
-    def _passthrough(iterable: Iterable, **_kwargs: Any) -> Iterable:
-        """
-        Return `iterable` unchanged, discarding any progress-bar kwargs.
-
-        Matches xtrack's progress-indicator factory signature
-        (iterable, **kwargs -> iterable), so it can be installed via
-        `set_default_indicator` as a no-op replacement.
-
-        Parameters
-        ----------
-        iterable : iterable
-            The iterable xtrack would otherwise wrap with a progress
-            bar.
-        **_kwargs
-            Progress-indicator options (e.g. description, total),
-            discarded.
-
-        Returns
-        -------
-        iterable
-            `iterable`, unchanged.
-        """
-        return iterable
-
-    xt_progress.set_default_indicator(_passthrough)
+    previous = xt.settings.progress_indicator
+    xt.settings.progress_indicator = "suppress"
     try:
         yield
     finally:
-        xt_progress.set_default_indicator(saved_cls, **saved_options)
+        xt.settings.progress_indicator = previous
