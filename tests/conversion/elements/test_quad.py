@@ -944,14 +944,7 @@ def test_quad_conversion_default_enables_edge_fringe(write_lattice, tmp_path):
 def test_quad_conversion_matches_sad_tracking_for_large_transverse_offsets(
         write_lattice,
         tmp_path):
-    """
-    The quadrupole fringe kick is nonlinear in the transverse offset, so it
-    is invisible at the small (1E-4) amplitudes used above. At a
-    centimeter/10s-of-mrad-scale offset, enabling the fringe leaves a
-    small, known residual (a formula-level SAD/Xsuite difference, not a
-    converter bug) -- pinned explicitly below so an upstream Xsuite/MAD-NG
-    change surfaces as a failing test, not a silent pass.
-    """
+    """Compare hard-fringe tracking at large transverse offsets."""
     k1l        = -0.4
     x_init     = np.array([2E-2])
     px_init    = np.array([2E-2])
@@ -1000,6 +993,7 @@ def test_quad_conversion_matches_sad_tracking_for_large_transverse_offsets(
         line = s2x.convert_sad_to_xsuite(
             sad_lattice_path    = str(lattice_path),
             output_directory    = "N/A",
+            MODEL_QUAD          = "mat-kick-mat",
             _verbose            = False,
             _test_mode          = True)
 
@@ -1017,11 +1011,7 @@ def test_quad_conversion_matches_sad_tracking_for_large_transverse_offsets(
         rel_err_pct = 100 * (xs_val - sad_val) / sad_val
         assert abs(rel_err_pct - expected_pct[coord]) < tol_pct[coord], (
             f"Quadrupole fringe-enabled tracking `{coord}` residual should "
-            f"stay near the currently-characterised {expected_pct[coord]}% "
-            f"(got {rel_err_pct:.4f}%). A residual well outside this band "
-            "means Xsuite's native quadrupole fringe implementation has "
-            "changed -- worth reviewing whether this bounded-residual "
-            "limitation can now be relaxed.")
+            f"stay near {expected_pct[coord]}% (got {rel_err_pct:.4f}%).")
 
 ########################################
 # Tracking With Element Offsets
