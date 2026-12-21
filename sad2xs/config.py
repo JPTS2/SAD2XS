@@ -9,7 +9,7 @@ See LICENSE for details.
 
 Authors:    John P. T. Salvesen
 Email:      john.salvesen@cern.ch
-Date:       2026-09-28
+Date:       2026-12-19
 ================================================================================
 """
 
@@ -133,9 +133,9 @@ class Config:
     TRANSFORM_ROT_TOL:              float           = 1E-12
 
     ########################################
-    # KNL, KSL array order
+    # Multipole order
     ########################################
-    MAX_KNL_ORDER:                  int             = 21
+    MAX_KNL_ORDER:                  int             = 20
     KNL_ZERO_TOL:                   float           = 1E-12
 
     ########################################

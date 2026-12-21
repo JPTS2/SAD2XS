@@ -835,10 +835,11 @@ def test_sol_pipeline_thick_rf_mult_multipole_slices_embed_solenoid_field(
 
     bz = 0.1
     k1 = 0.3
+    k20 = 0.15
     lattice_text = _bound_solenoid_lattice(
         bz              = bz,
-        middle_element  = f"MULT        M1          = "
-                           f"(L = 2.0 K1 = {k1} VOLT = 1.0E5 FREQ = 5.0E8);",
+        middle_element  = f"MULT        M1          = (L = 2.0 K1 = {k1} "
+                           f"K20 = {k20} VOLT = 1.0E5 FREQ = 5.0E8);",
         middle_name     = "M1")
     lattice_path = write_lattice(
         lattice_text,
@@ -865,6 +866,8 @@ def test_sol_pipeline_thick_rf_mult_multipole_slices_embed_solenoid_field(
         assert mult_slice.knl[1] == pytest.approx(k1 / n_slices), (
             f"m1_mult_{i} should preserve its share of K1 through the "
             "solenoid embedding.")
+        assert mult_slice.knl[20] == pytest.approx(k20 / n_slices), (
+            f"m1_mult_{i} should preserve its share of K20 through solenoid embedding.")
 
         cavi_slice = line[f"m1_cavi_{i}"]
         assert isinstance(cavi_slice, xt.Cavity), (

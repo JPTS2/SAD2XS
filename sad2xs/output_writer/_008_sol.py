@@ -9,7 +9,7 @@ See LICENSE for details.
 
 Authors:    John P. T. Salvesen
 Email:      john.salvesen@cern.ch
-Date:       2026-07-21
+Date:       2026-12-19
 ================================================================================
 """
 
@@ -38,7 +38,7 @@ def create_solenoid_lattice_file_information(
 
     Groups solenoids by quantized length (from
     `extract_multipole_information`), writes one base
-    `xt.UniformSolenoid` per length (with `config.MAX_KNL_ORDER`
+    `xt.UniformSolenoid` per length (with `config.MAX_KNL_ORDER + 1`
     slots), then clones every individual solenoid from its length's
     base element with its ks, any combined knl/ksl field (from
     elements absorbed into the solenoid region by
