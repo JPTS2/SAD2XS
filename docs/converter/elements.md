@@ -109,6 +109,8 @@ A SAD `MULT` can mean several different things, so the converter takes the first
 
 **4. Otherwise** — a true `xt.Multipole` carrying every order up to `MAX_KNL_ORDER`.
 
+`MAX_KNL_ORDER` defaults to 20. Conversion warns once when it drops strengths above the configured order.
+
 Cases 2 and 3 both canonicalise a `K0`/`SK0`-only rotation the same way the bend converter does, and both require a non-zero length, because integrated strengths must be divided by length.
 
 An active supported fringe wraps the selected body representation. A generic

@@ -9,7 +9,7 @@ See LICENSE for details.
 
 Authors:    John P. T. Salvesen
 Email:      john.salvesen@cern.ch
-Date:       2026-09-07
+Date:       2026-12-19
 ================================================================================
 """
 
@@ -39,7 +39,7 @@ def create_multipole_lattice_file_information(
 
     Groups multipoles by quantized length (from
     `extract_multipole_information`), writes one base `xt.Multipole`
-    per length (thick, with `config.MAX_KNL_ORDER` slots), then
+    per length (thick, with `config.MAX_KNL_ORDER + 1` slots), then
     clones every individual multipole from its length's base element.
     A "simple" (unpowered, unshifted, unrotated) multipole (see
     `check_is_simple_unpowered_multipole`) is written as a bare clone;

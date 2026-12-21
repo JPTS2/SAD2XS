@@ -735,7 +735,7 @@ def test_mult_converter_rejects_thin_user_replacements(
 ########################################
 # Pipeline Behaviour
 ########################################
-def test_mult_pipeline_preserves_combined_multipole(write_lattice):
+def test_mult_pipeline_preserves_combined_multipole(write_lattice, tmp_path, caplog):
     """
     Full conversion should preserve combined-order SAD MULT elements.
     """
@@ -748,6 +748,10 @@ def test_mult_pipeline_preserves_combined_multipole(write_lattice):
             K1      = 0.1
             K2      = 0.02
             SK1     = -0.03
+            K20     = 0.35
+            SK20    = -0.45
+            K21     = 0.1
+            SK21    = -0.2
         );
 
         MARK        START       = ()
@@ -759,9 +763,8 @@ def test_mult_pipeline_preserves_combined_multipole(write_lattice):
 
     line = s2x.convert_sad_to_xsuite(
         sad_lattice_path    = str(lattice_path),
-        output_directory    = "N/A",
-        _verbose            = False,
-        _test_mode          = True)
+        output_directory    = str(tmp_path),
+        _verbose            = False)
 
     assert line.element_names == [
         "start",
@@ -781,6 +784,16 @@ def test_mult_pipeline_preserves_combined_multipole(write_lattice):
         "Converted MULT should preserve K2 as integrated knl[2].")
     assert line["test_mult"].ksl[1] == pytest.approx(-0.03), (
         "Converted MULT should preserve SK1 as integrated ksl[1].")
+    element = line["test_mult"]
+    assert element.order == 20
+    assert [element.knl[20], element.ksl[20]] == pytest.approx([0.35, -0.45]), (
+        "Reload should retain the normal and skew strengths at the maximum order.")
+
+    warnings = [
+        message for message in caplog.messages
+        if "SAD MULT strengths above order 20" in message]
+    assert len(warnings) == 1, "Discarded strengths should produce a single warning."
+    assert "test_mult (K21, SK21)" in warnings[0]
 
 ########################################
 # RF Handling

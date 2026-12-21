@@ -9,7 +9,7 @@ See LICENSE for details.
 
 Authors:    John P. T. Salvesen
 Email:      john.salvesen@cern.ch
-Date:       2026-09-07
+Date:       2026-12-19
 ================================================================================
 """
 
@@ -1223,6 +1223,7 @@ def convert_multipoles(
     dipole_simplified_mults    = []
     soft_dipole_fringe_mults   = []
     higher_hard_fringe_mults   = []
+    dropped_high_orders        = []
 
     for ele_name, ele_vars in mults.items():
 
@@ -1239,14 +1240,25 @@ def convert_multipoles(
 
         shift_x, shift_y, rotation  = get_element_misalignments(ele_vars)
 
+        dropped_strengths = []
+        for parameter, value in ele_vars.items():
+            if not parameter.startswith(("k", "sk")):
+                continue
+            order = parameter.split("k", 1)[1]
+            if (order.isdecimal() and int(order) > config.MAX_KNL_ORDER
+                    and not is_effectively_zero(value, tol = 0.0)):
+                dropped_strengths.append(parameter.upper())
+        if dropped_strengths:
+            dropped_high_orders.append(f"{ele_name} ({', '.join(dropped_strengths)})")
+
         knl = []
-        for kn in range(0, config.MAX_KNL_ORDER):
+        for kn in range(0, config.MAX_KNL_ORDER + 1):
             knl.append(0.0)
             if f"k{kn}" in ele_vars:
                 knl[kn] = parse_expression(ele_vars[f"k{kn}"])
 
         ksl = []
-        for ks in range(0, config.MAX_KNL_ORDER):
+        for ks in range(0, config.MAX_KNL_ORDER + 1):
             ksl.append(0.0)
             if f"sk{ks}" in ele_vars:
                 ksl[ks] = parse_expression(ele_vars[f"sk{ks}"])
@@ -1646,6 +1658,11 @@ def convert_multipoles(
             environment, ele_name, fringe,
             representation = "multipole")
         continue
+
+    if dropped_high_orders:
+        logger.warning(
+            f"SAD MULT strengths above order {config.MAX_KNL_ORDER} were lost "
+            "during translation: " + ", ".join(dropped_high_orders))
 
     if dipole_simplified_mults:
         logger.warning(
