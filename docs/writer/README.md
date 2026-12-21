@@ -80,7 +80,8 @@ The writer's supported set is **not** the same question as which SAD elements th
 | `xt.Drift` | |
 | `xt.Bend` | two distinct paths: `h != 0`, and corrector with `h = 0` |
 | `xt.Quadrupole`, `xt.Sextupole`, `xt.Octupole` | |
-| `xt.Multipole`, `xt.MultipoleEdge` | edge strengths, face flag and alignment are preserved |
+| `xt.Multipole` | reference bend angle (`hxl`) and thinness |
+| `xt.MultipoleEdge` | edge strengths, face flag and alignment |
 | `xt.UniformSolenoid` | |
 | `xt.Cavity` | |
 | `xt.Translation`, `xt.TimeDelay`, `xt.Rotation` | the reference shifts |

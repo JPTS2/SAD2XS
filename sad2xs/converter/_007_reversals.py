@@ -514,15 +514,13 @@ def reverse_line_survey_horizontal(line: xt.Line) -> xt.Line:
     # Multipole Adjustments
     ########################################
     for mult in unique_mults:
-
-        # knl ksl Adjustments
-        order   = env[mult]._order
-        for even_order in np.arange(0, order + 1, 2):
-            env[mult].knl[even_order] *= -1
-            env[mult].ksl[even_order] *= +1
-        for odd_order in np.arange(1, order + 1, 2):
-            env[mult].knl[odd_order]  *= +1
-            env[mult].ksl[odd_order]  *= -1
+        reference = env.ref[mult]
+        order     = env[mult].order
+        reference.hxl *= -1
+        for even_order in range(0, order + 1, 2):
+            reference.knl[even_order] *= -1
+        for odd_order in range(1, order + 1, 2):
+            reference.ksl[odd_order] *= -1
 
         # Offset adjustments
         env[mult].shift_x   *= -1

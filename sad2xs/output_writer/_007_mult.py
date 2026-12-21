@@ -119,7 +119,7 @@ env.new(
     name                = "{mult_name}",
     prototype           = xt.Multipole,
     length              = {mult_length},
-    _isthick            = True,
+    isthick             = True,
     order               = {config.MAX_KNL_ORDER})"""
 
     output_string += "\n"
@@ -133,7 +133,9 @@ env.new(
 ########################################"""
 
     for mult, mult_length in zip(mult_names, mult_lengths):
-        for replica_name in mults[mult_length]:
+        for source_name in mults[mult_length]:
+            replica_name = source_name
+            multipole    = line[source_name]
 
             # Remove the minus sign if no non minus version exists
             if replica_name.startswith("-"):
@@ -141,17 +143,18 @@ env.new(
                 if root_name not in mults[mult_length]:
                     replica_name        = root_name
 
-            if check_is_simple_unpowered_multipole(line, replica_name):
+            if (multipole.isthick and multipole.hxl == 0
+                    and check_is_simple_unpowered_multipole(line, source_name)):
                 output_string += f"""
 env.new(name = "{replica_name}", prototype = "{mult}")"""
 
             else:
                 # Get the replica information
-                knl         = get_knl_string(line[replica_name].knl)
-                ksl         = get_knl_string(line[replica_name].ksl)
-                shift_x     = line[replica_name].shift_x
-                shift_y     = line[replica_name].shift_y
-                rot_s_rad   = line[replica_name].rot_s_rad
+                knl         = get_knl_string(multipole.knl)
+                ksl         = get_knl_string(multipole.ksl)
+                shift_x     = multipole.shift_x
+                shift_y     = multipole.shift_y
+                rot_s_rad   = multipole.rot_s_rad
 
                 # Basic information
                 mult_generation = f"""
@@ -159,7 +162,15 @@ env.new(
     name        = "{replica_name}",
     prototype   = "{mult}\""""
 
-                # Strength information                    
+                # Reference angle and thinness
+                if not multipole.isthick:
+                    mult_generation += """,
+    isthick     = False"""
+                if multipole.hxl != 0:
+                    mult_generation += f""",
+    hxl         = {get_value_string(multipole.hxl)}"""
+
+                # Strength information
                 if knl != "[]":
                     mult_generation += f""",
     {textwrap.fill(

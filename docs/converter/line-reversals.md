@@ -318,7 +318,7 @@ transformed to stay consistent with that mirrored lattice.
 | Quadrupole | `k1s` negates; knl/ksl parity pattern; `shift_x` negates, `rot_s_rad` negates |
 | Sextupole | `k2` negates; knl/ksl parity pattern; offsets negate |
 | Octupole | `k3s` negates; knl/ksl parity pattern; offsets negate |
-| Multipole | knl/ksl parity pattern; offsets negate |
+| Multipole | knl/ksl parity pattern; `hxl` negates with `knl[0]`; offsets negate |
 | Solenoid | `ks` negates (on top of the charge-dependent base value, same composition as `reverse_element_order` above); knl/ksl parity; offsets negate |
 | Translation | `shift_x` negates, `shift_y` unchanged |
 | Rotation | `rot_y_rad` negates, `rot_s_rad` negates, `rot_x_rad` unchanged |
