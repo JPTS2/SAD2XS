@@ -375,11 +375,8 @@ def test_twiss_sad_reverse_survey_horizontal_flips_x_plane_dispersion(
         tmp_path,
         monkeypatch):
     """
-    reverse_survey_horizontal=True should negate the horizontal dispersion (dx,
-    dpx) everywhere, leaving dy/dpy unchanged. This transformation is applied
-    in our wrapper code to handle lattices where the bend direction is reversed
-    with respect to the SAD coordinate convention. The test requires a lattice
-    with a non-zero bend angle so that dx != 0 at the END marker.
+    Horizontal survey reflection negates dx and dpx and preserves dy and dpy.
+    The bend angle gives nonzero dispersion at the END marker.
     """
     twiss_forward  = _run_twiss_on_bend_lattice(
         tmp_path, monkeypatch, reverse_survey_horizontal = False)

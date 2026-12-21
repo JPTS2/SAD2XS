@@ -84,6 +84,10 @@ result = track_sad(
 
 ## Twiss conventions in coupled regions (skew quads, solenoids, ...)
 
+In `twiss_sad`, reflecting one transverse plane negates the normalized
+Edwards–Teng coefficients `R1`–`R4`. Reflecting both planes preserves
+their signs.
+
 SAD and Xsuite report coupled optics (`betx`/`bety`/`alfx`/`alfy` through a
 skew quad, solenoid, or other coupled region) in different conventions by
 default — see `docs/reference/sad-behaviour.md` for the full empirically-established

@@ -97,11 +97,9 @@ def convert_sad_to_xsuite(
     reverse_element_order : bool, optional
         Reverse the element order of the selected line.
     reverse_survey_horizontal : bool, optional
-        Reverse the bend directions of the selected line (horizontal
-        survey mirroring).
+        Reflect the survey of the selected line horizontally.
     reverse_survey_vertical : bool, optional
-        Reverse the bend directions of the selected line (vertical
-        survey mirroring).
+        Reflect the survey of the selected line vertically.
     reverse_charge_sign : bool, optional
         Flip the sign of the reference particle's charge.
     install_apertures_as_markers : bool, optional
@@ -363,7 +361,7 @@ def convert_sad_to_xsuite(
         line[element_name].edge_exit_active  = faces["edge_exit_active"]
 
     ############################################################################
-    # Line reversals
+    # Line Reversal and Survey Reflection
     ############################################################################
     if reverse_element_order:
         log_section_heading("Reversing Element order of Line", mode = "section")
@@ -371,11 +369,11 @@ def convert_sad_to_xsuite(
         logger.info(f"Reversed element order ({len(line.element_names)} elements)")
 
     if reverse_survey_horizontal:
-        log_section_heading("Reversing Bend Directions of Line", mode = "section")
+        log_section_heading("Reflecting Survey Horizontally", mode = "section")
         line = reverse_line_survey_horizontal(line)
 
     if reverse_survey_vertical:
-        log_section_heading("Reversing Bend Directions of Line (Vertical)", mode = "section")
+        log_section_heading("Reflecting Survey Vertically", mode = "section")
         line = reverse_line_survey_vertical(line)
 
     ############################################################################

@@ -316,7 +316,7 @@ abort;
     sv_sad.line = dummy_line
 
     ########################################
-    # Bend Direction Reversal
+    # Horizontal Survey Reflection
     ########################################
     if reverse_survey_horizontal:
         sv_sad.X        *= -1                       # pylint: disable=no-member
@@ -327,7 +327,7 @@ abort;
         sv_sad.psi      *= -1                       # pylint: disable=no-member
 
     ########################################
-    # Bend Direction Reversal (Vertical)
+    # Vertical Survey Reflection
     ########################################
     if reverse_survey_vertical:
         sv_sad.X        *= +1                       # pylint: disable=no-member
