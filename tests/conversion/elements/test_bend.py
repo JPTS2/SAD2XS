@@ -1787,7 +1787,7 @@ def test_bend_conversion_matches_sad_tracking_for_thin_bend(
         write_lattice,
         tmp_path):
     """
-    Converted thin SAD BEND elements should match SAD tracking.
+    Converted thin SAD BEND elements should match SAD tracking after generated reload.
     """
     x_init, px_init, y_init, py_init, zeta_init, delta_init = \
         _standard_five_particle_offsets()
@@ -1799,7 +1799,8 @@ def test_bend_conversion_matches_sad_tracking_for_thin_bend(
         lattice_text = """\
         MOMENTUM    = 1.0 GEV;
 
-        BEND        TEST_BEND   = (L = 0.0 ANGLE = 0.1);
+        THIN_ANGLE = 0.1;
+        BEND        TEST_BEND   = (L = 0.0 ANGLE = THIN_ANGLE);
 
         MARK        START       = ()
                     END         = ();
@@ -1831,14 +1832,25 @@ def test_bend_conversion_matches_sad_tracking_for_thin_bend(
 
         line = s2x.convert_sad_to_xsuite(
             sad_lattice_path    = str(lattice_path),
-            output_directory    = "N/A",
-            _verbose            = False,
-            _test_mode          = True)
+            output_directory    = str(tmp_path),
+            _verbose            = False)
 
+        assert not line["test_bend"].isthick
+        assert line["test_bend"].hxl == pytest.approx(0.1)
         xs_particles = track_xsuite_particles(
             line, x_init, px_init, y_init, py_init, zeta_init, delta_init)
     finally:
         os.chdir(cwd)
+
+    reflected = s2x.convert_sad_to_xsuite(
+        sad_lattice_path           = str(lattice_path),
+        output_directory           = str(tmp_path),
+        reverse_survey_horizontal  = True,
+        _test_mode                 = True,
+        _verbose                   = False)
+    reflected["thin_angle"] = 0.2
+    assert reflected["test_bend"].hxl == pytest.approx(-0.2)
+    assert reflected["test_bend"].knl[0] == pytest.approx(-0.2)
 
     _assert_bend_tracking_matches_sad(
         test_name               = (
