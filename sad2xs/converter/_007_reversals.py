@@ -334,8 +334,7 @@ def _restore_canonical_dipole_rotation(element: xt.Bend) -> None:
 ################################################################################
 def reverse_line_survey_horizontal(line: xt.Line) -> xt.Line:
     """
-    Flip a line's horizontal bend direction: mirror the survey
-    through the y-z plane (x -> -x), without reversing element order.
+    Reflect the line's survey through the y-z plane (x -> -x).
 
     Every element keeps its position in the line, but each bending/
     field-carrying element has its horizontal-plane quantities
@@ -354,7 +353,7 @@ def reverse_line_survey_horizontal(line: xt.Line) -> xt.Line:
     Parameters
     ----------
     line : xt.Line
-        The original line whose bend direction should be flipped.
+        The line to reflect horizontally.
 
     Returns
     -------
@@ -596,8 +595,7 @@ def reverse_line_survey_horizontal(line: xt.Line) -> xt.Line:
 ################################################################################
 def reverse_line_survey_vertical(line: xt.Line) -> xt.Line:
     """
-    Flip a line's vertical bend direction: mirror the survey through
-    the x-z plane (y -> -y), without reversing element order.
+    Reflect the line's survey through the x-z plane (y -> -y).
 
     The vertical counterpart of `reverse_line_survey_horizontal`:
     every element keeps its position in the line, but each bending/
@@ -630,8 +628,7 @@ def reverse_line_survey_vertical(line: xt.Line) -> xt.Line:
     Parameters
     ----------
     line : xt.Line
-        The original line whose vertical bend direction should be
-        flipped.
+        The line to reflect vertically.
 
     Returns
     -------

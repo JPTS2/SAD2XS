@@ -84,7 +84,7 @@ LINE        TEST_LINE   = (START TEST_MULT END);
 ################################################################################
 # Helpers
 ################################################################################
-def _sad_twiss(lattice_path):
+def _sad_twiss(lattice_path, *, reflect_horizontal = False, reflect_vertical = False):
     """
     Run a 4D open-line SAD twiss of TEST_LINE in the current directory.
     """
@@ -94,7 +94,8 @@ def _sad_twiss(lattice_path):
         calc6d                      = False,
         closed                      = False,
         reverse_element_order       = False,
-        reverse_survey_horizontal   = False,
+        reverse_survey_horizontal   = reflect_horizontal,
+        reverse_survey_vertical     = reflect_vertical,
         rfsw                        = True,
         additional_commands         = "")
 
@@ -158,7 +159,7 @@ def _assert_transfer_matrix_matches_sad(write_lattice, tmp_path,
         "independent of any twiss parametrisation. Max difference: "
         f"{np.max(np.abs(tm_sad[:4, :4] - tm_xsuite)):.3e}")
 
-def _assert_r_matrix_matches_sad(tw_sad, et_values):
+def _assert_r_matrix_matches_sad(tw_sad, et_values, coupling_sign = 1):
     """
     Assert SAD's R1-R4 equal the normalised Edwards-Teng decoupling matrix.
     """
@@ -170,10 +171,11 @@ def _assert_r_matrix_matches_sad(tw_sad, et_values):
         [tw_sad["R3", "END"], tw_sad["R4", "END"]]])
 
     assert np.allclose(
-        sad_r, r_normalized, rtol = 0.0, atol = R_MATRIX_VS_SAD_ATOL), (
+        sad_r, coupling_sign * r_normalized, rtol = 0.0, atol = R_MATRIX_VS_SAD_ATOL), (
         "SAD's R1-R4 should equal the Edwards-Teng decoupling matrix "
-        "normalised as R / sqrt(1 + det R). Max difference: "
-        f"{np.max(np.abs(sad_r - r_normalized)):.3e}")
+        "normalised as R / sqrt(1 + det R), with survey sign "
+        f"{coupling_sign:+d}. Max difference: "
+        f"{np.max(np.abs(sad_r - coupling_sign * r_normalized)):.3e}")
 
 ################################################################################
 # Helper self-validation (no SAD required)
@@ -317,6 +319,13 @@ def test_skew_quad_twiss_convention_grid(write_lattice, tmp_path):
     try:
         lattice_path = write_lattice(
             SKEW_QUAD_LATTICE, filename = "coupled_convention_skew.sad")
+        reflected_twiss = [
+            (_sad_twiss(lattice_path, reflect_horizontal = horizontal,
+                        reflect_vertical = vertical), coupling_sign)
+            for horizontal, vertical, coupling_sign in (
+                (True, False, -1),
+                (False, True, -1),
+                (True, True, +1))]
         tw_sad  = _sad_twiss(lattice_path)
         line    = _converted_line(lattice_path)
         tw_xs   = _xsuite_twiss(line)
@@ -341,6 +350,10 @@ def test_skew_quad_twiss_convention_grid(write_lattice, tmp_path):
             "tolerance edit.")
 
     _assert_r_matrix_matches_sad(tw_sad, et_values)
+    assert max(abs(et_values[key]) for key in ("r11", "r12", "r21", "r22")) > R_MATRIX_VS_SAD_ATOL, (
+        "The skew quadrupole fixture must resolve a nonzero coupling sign.")
+    for reflected, coupling_sign in reflected_twiss:
+        _assert_r_matrix_matches_sad(reflected, et_values, coupling_sign)
 
 ################################################################################
 # Solenoid coupling

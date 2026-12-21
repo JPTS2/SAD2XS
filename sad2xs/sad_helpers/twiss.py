@@ -403,7 +403,7 @@ abort;
     tw_sad["circumference"] = sad_twiss["LENGTH"]
 
     ########################################
-    # Bend Direction Reversal
+    # Horizontal Survey Reflection
     ########################################
     if reverse_survey_horizontal:
         tw_sad.x        *= -1
@@ -422,13 +422,9 @@ abort;
         tw_sad.dpy      *= +1
         tw_sad.mux      *= +1
         tw_sad.muy      *= +1
-        tw_sad.R1       *= +1
-        tw_sad.R2       *= +1
-        tw_sad.R3       *= +1
-        tw_sad.R4       *= +1
 
     ########################################
-    # Bend Direction Reversal (Vertical)
+    # Vertical Survey Reflection
     ########################################
     if reverse_survey_vertical:
         tw_sad.x        *= +1
@@ -447,10 +443,13 @@ abort;
         tw_sad.dpy      *= -1
         tw_sad.mux      *= +1
         tw_sad.muy      *= +1
-        tw_sad.R1       *= +1
-        tw_sad.R2       *= +1
-        tw_sad.R3       *= +1
-        tw_sad.R4       *= +1
+
+    # One reflection gives opposite signs to the planes coupled by R.
+    if reverse_survey_horizontal != reverse_survey_vertical:
+        tw_sad.R1       *= -1
+        tw_sad.R2       *= -1
+        tw_sad.R3       *= -1
+        tw_sad.R4       *= -1
 
     ########################################
     # Return the TwissTable

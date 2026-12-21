@@ -55,8 +55,8 @@ Four flags transform the line. They interact with each other and with the refere
 | Option | Effect |
 | --- | --- |
 | `reverse_element_order` | reverse the element order of the selected line |
-| `reverse_survey_horizontal` | mirror the survey horizontally, reversing bend directions |
-| `reverse_survey_vertical` | mirror the survey vertically, reversing bend directions |
+| `reverse_survey_horizontal` | reflect the survey horizontally |
+| `reverse_survey_vertical` | reflect the survey vertically |
 | `reverse_charge_sign` | flip the sign of the reference particle's charge |
 
 Read that page before combining them. The solenoid `ks` depends on the charge declared in the SAD file, so the three survey and order flags each negate it. `reverse_charge_sign` does not: it relabels the reference particle and leaves every element parameter alone.
