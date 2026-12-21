@@ -40,10 +40,10 @@ That method caught two real biases that a single-trial sweep would have missed: 
 | --- | --- | --- | --- |
 | Drift | `exact` | — | — |
 | Bend | `bend-kick-bend` | `uniform` | 20 |
-| Quadrupole | `mat-kick-mat` | `yoshida-6` | 14 |
-| Sextupole | `mat-kick-mat` | `yoshida-6` | 14 |
-| Octupole | `mat-kick-mat` | `yoshida-6` | 14 |
-| Multipole | `mat-kick-mat` | `yoshida-6` | 14 |
+| Quadrupole | `mat-kick-mat-exact` | `yoshida-6` | 14 |
+| Sextupole | `mat-kick-mat-exact` | `yoshida-6` | 14 |
+| Octupole | `mat-kick-mat-exact` | `yoshida-6` | 14 |
+| Multipole | `mat-kick-mat-exact` | `yoshida-6` | 14 |
 | Cavity | `drift-kick-drift-exact` | `yoshida-6` | — |
 | Solenoid | no `model` attribute | `yoshida-6` | 14 |
 
@@ -73,18 +73,11 @@ The default lands on the expanded result in both cases. The failure is silent �
 
 ## Choosing the model
 
-### What `mat-kick-mat` can and cannot shortcut
+### Magnetic split and exact kinematics
 
-`mat-kick-mat` uses a closed-form thick map where one exists, and thin kicks where one does not.
+The matrix-kick-matrix models include a closed-form normal quadrupole term in the matrix part. The remaining multipolar strengths are applied at the kicks. Sextupoles, octupoles and general multipoles therefore need enough kicks to resolve their distributed fields.
 
-A closed-form shortcut exists only for:
-
-- `k0` and `h` on a Bend;
-- `k1` on a Quadrupole.
-
-Everything else is always thin-kicked, whatever the model: `k1s`, `k2`, `k2s`, `k3`, `k3s`, any Multipole `knl`/`ksl` content at any order, and Sextupole and Octupole strengths.
-
-This is why Sextupole, Octupole, and Multipole need a real kick budget for tracking, while a bare `k1` quadrupole or `k0` bend does not. Radiation still needs its own resolution even where tracking is exact.
+`mat-kick-mat-exact` adds the exact kinetic correction symmetrically to that split. It uses the full longitudinal momentum for transverse slopes and path length. The number of kicks still controls the integration error.
 
 ### Bend uses `bend-kick-bend`
 
@@ -94,15 +87,11 @@ A systematic study measured a real bias in `mat-kick-mat` against an exact refer
 
 It did not close the bend element-offset discrepancy, a `DX` offset combined with a non-zero `ANGLE`. That was confirmed structural and unaffected by kick count. See [element conversion](elements.md).
 
-### Quadrupole, Sextupole, Octupole and Multipole use `mat-kick-mat`
+### Quadrupole, Sextupole, Octupole and Multipole use `mat-kick-mat-exact`
 
-The alternative here is `rot-kick-rot-high-order`. It is more accurate in isolated single-element tests. It is not used, because it fails on a real lattice.
+The four families use the exact kinetic correction with the existing Yoshida-6 integrator and 14 requested kicks. This reduces finite-slope tracking error in thick elements. Zero-length multipole kicks are unchanged.
 
-The failure needs a tilted thick element in a strongly x-y-coupled region, such as a skew-tilted quadrupole next to a solenoid. Repeated passage around a periodic ring then amplifies a bias that is small in a single pass. An isolated single-element test cannot show this.
-
-The symptom is severe, and it is easy to miss. Single-pass tracking looks correct. The periodic closed-orbit solution does not: on the FCC-ee solenoid lattice, the `bety` peaks come out at roughly half their correct height.
-
-`mat-kick-mat` does not have this problem at the same kick count. Its disadvantage in isolated-element accuracy is real, and it is outweighed by a failure that affects a lattice SAD2XS is used on.
+The earlier FCC-ee solenoid study found a periodic optics error with `rot-kick-rot-high-order` in strongly coupled regions. The matrix-kick-matrix split is retained.
 
 ## Choosing the integrator
 

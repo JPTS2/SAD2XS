@@ -19,6 +19,7 @@ import numpy as np
 import pytest
 import xtrack as xt
 
+from sad2xs.config import Config
 from sad2xs.converter._000_helpers import (
     create_sad_fringe_taylor_map)
 from sad2xs.converter._005_line_converter import create_reversed_component
@@ -346,7 +347,6 @@ def test_sad_soft_quadrupolar_fringe_writer_is_compact_and_reproducible(tmp_path
     output_dir = tmp_path / "compact_fringe_writer"
     output_dir.mkdir()
     import sad2xs as s2x
-    from sad2xs.config import Config
     s2x.write_lattice(
         line = line, output_filename = "lattice",
         output_directory = str(output_dir), output_header = "test",
@@ -490,11 +490,12 @@ def test_complete_mult_fringe_writer_preserves_maps_order_and_tracking(tmp_path)
     line.particle_ref = xt.Particles("electron", p0c = 1.0E9)
     table = line.get_table()
     mults = table.rows[table.element_type == "Multipole"]
+    config = Config()
     line.set(
         mults,
-        model               = "mat-kick-mat",
-        integrator          = "yoshida-6",
-        num_multipole_kicks = 14)
+        model               = config.MODEL_MULT,
+        integrator          = config.INTEGRATOR_MULT,
+        num_multipole_kicks = config.N_INTEGRATOR_KICKS_MULT)
 
     original_coefficients = {
         name: (np.asarray(line[name].k).copy(),

@@ -148,10 +148,10 @@ class Config:
     ########################################
     MODEL_DRIFT:                    str             = "exact"
     MODEL_BEND:                     str             = "bend-kick-bend"
-    MODEL_QUAD:                     str             = "mat-kick-mat"
-    MODEL_SEXT:                     str             = "mat-kick-mat"
-    MODEL_OCT:                      str             = "mat-kick-mat"
-    MODEL_MULT:                     str             = "mat-kick-mat"
+    MODEL_QUAD:                     str             = "mat-kick-mat-exact"
+    MODEL_SEXT:                     str             = "mat-kick-mat-exact"
+    MODEL_OCT:                      str             = "mat-kick-mat-exact"
+    MODEL_MULT:                     str             = "mat-kick-mat-exact"
     MODEL_CAVI:                     str             = "drift-kick-drift-exact"
 
     INTEGRATOR_BEND:                str             = "uniform"
