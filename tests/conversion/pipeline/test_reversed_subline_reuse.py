@@ -15,14 +15,15 @@ Date:       2026-09-07
 ################################################################################
 # Required Packages
 ################################################################################
+import pytest
+
 import sad2xs as s2x
 
 ################################################################################
 # Lattice
 ################################################################################
-# Two separate lines each reverse the same subline. The converter builds one
-# reversed line for the first reference; the second must reuse it rather
-# than build it again.
+# The forward and reversed references both precede SUB's declaration.
+# The two reversed references must reuse the same reversed line.
 REPEATED_REVERSED_SUBLINE_LATTICE = """\
 MOMENTUM    = 1.0 GEV;
 
@@ -34,10 +35,11 @@ QUAD        Q1      = (L = 0.5 K1 = 0.1);
 MARK        START   = ()
             END     = ();
 
-LINE        SUB     = (D1 Q1 D2);
-
 LINE        ARC1    = (START -SUB END);
 LINE        ARC2    = (START -SUB END);
+LINE        ARC3    = (START SUB END);
+LINE        SUB     = (D1 Q1 D2);
+LINE        AUX     = (START END);
 """
 
 ################################################################################
@@ -63,6 +65,8 @@ def test_reversed_subline_referenced_by_two_lines_converts(write_lattice):
     assert "arc2" in line.env.lines, (
         "Both lines referencing \"-SUB\" should convert. Converted lines: "
         f"{sorted(line.env.lines)}.")
+    declared_order = ["sub", "arc1", "arc2", "arc3", "aux"]
+    assert [name for name in line.env.lines if name in declared_order] == declared_order
 
 
 def test_reversed_subline_reused_by_two_lines_keeps_element_order(write_lattice):
@@ -90,3 +94,26 @@ def test_reversed_subline_reused_by_two_lines_keeps_element_order(write_lattice)
     assert list(line.env.lines["arc2"].element_names) == expected, (
         "The second line reusing the reversed subline should hold the same "
         f"elements as the first. Got: {list(line.env.lines['arc2'].element_names)}.")
+
+    assert list(line.env.lines["arc3"].element_names) == ["start", "d1", "q1", "d2", "end"]
+
+
+################################################################################
+# Cyclic Sublines
+################################################################################
+def test_cyclic_sublines_report_reference_path(write_lattice):
+    """Report the named path that prevents a line from being built."""
+    lattice_path = write_lattice(
+        """\
+        MOMENTUM    = 1.0 GEV;
+        LINE        ARC1 = (-ARC2);
+        LINE        ARC2 = (ARC1);
+        """,
+        filename = "cyclic_sublines.sad")
+
+    with pytest.raises(ValueError, match = "Cyclic SAD LINE references: arc1 -> arc2 -> arc1"):
+        s2x.convert_sad_to_xsuite(
+            sad_lattice_path  = str(lattice_path),
+            output_directory  = "N/A",
+            _verbose          = False,
+            _test_mode        = True)
