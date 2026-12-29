@@ -142,6 +142,8 @@ def test_beambeam_conversion_matches_sad_zero_length_line(
     """
     BEAMBEAM elements should contribute zero length — SAD and Xsuite should
     agree on the total line length, which equals only the drift length.
+
+    SAD currently initializes the beam envelope even with SLICE = 0.
     """
     cwd = os.getcwd()
     os.chdir(tmp_path)
@@ -152,8 +154,8 @@ def test_beambeam_conversion_matches_sad_zero_length_line(
             MOMENTUM    = 1.0 GEV;
 
             DRIFT       D1          = (L = 1.0);
-            BEAMBEAM    BB_1        = ()
-                        BB_2        = ();
+            BEAMBEAM    BB_1        = (SLICE = 0 BX = 1 BY = 1 EMIX = 1E-9 EMIY = 1E-11 DP = 1E-3 SIGZ = 1E-3)
+                        BB_2        = (SLICE = 0 BX = 1 BY = 1 EMIX = 1E-9 EMIY = 1E-11 DP = 1E-3 SIGZ = 1E-3);
             MARK        START       = ()
                         END         = ();
 
