@@ -60,9 +60,10 @@ Removed elements are dropped from every element-type dictionary and from every `
 
 `convert_expressions` registers SAD globals and deferred expressions as live xdeps expressions in the Xsuite environment. Registering them as expressions, rather than evaluating them to numbers, is what keeps the converted lattice tunable after conversion.
 
-Global variables and deferred expressions may reference each other in any order. The converter cannot know a safe order in advance, so it does not compute one. Instead it retries each group up to ten times, registering whichever entries resolve on each pass. It stops when every entry has converted, or when a pass makes no further progress.
+The converter orders the dependencies within each group, registering globals first. Missing or circular references raise `ValueError` with the affected expressions.
 
-If any entry still cannot be resolved after ten passes, `convert_expressions` raises `ValueError`. A circular reference and an invalid reference both fail this way.
+When SAD reassigns a scalar, expressions that read its earlier value keep that value.
+Forward references and dependencies on scalars assigned once remain live.
 
 ---
 Part of the SAD2XS project — the unofficial Strategic Accelerator Design (SAD) to Xsuite converter.

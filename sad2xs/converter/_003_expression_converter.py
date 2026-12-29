@@ -22,6 +22,7 @@ import xtrack as xt
 
 from ..helpers import log_section_heading
 from ._000_helpers import parse_expression
+from ._001_parser import EXPRESSION_TOKEN_PATTERN
 
 logger  = logging.getLogger(__name__)
 
@@ -35,10 +36,8 @@ def convert_expressions(
     Convert SAD globals and deferred expressions into live xdeps
     expressions in the Xsuite environment.
 
-    Global variables and deferred expressions may reference each other
-    in any order, so each group is retried up to 10 times, registering
-    whichever entries successfully resolve on each pass, until either
-    every entry converts or no further progress is possible.
+    Register globals first. Within each group, register dependencies
+    before the expressions that use them.
 
     Parameters
     ----------
@@ -51,9 +50,8 @@ def convert_expressions(
     Raises
     ------
     ValueError
-        If any global variable or deferred expression cannot be
-        resolved after 10 passes (e.g. a circular or invalid
-        reference).
+        If an assignment uses a missing dependency, forms a cycle, or
+        cannot be evaluated by Xtrack.
     """
 
     ########################################
@@ -64,68 +62,91 @@ def convert_expressions(
     parsed_expression_line_nos  = parsed_lattice_data["expression_line_numbers"]
 
     ########################################
-    # Create global variables
+    # Convert globals before deferred expressions
     ########################################
-    log_section_heading("Converting Global Variable Expressions", mode = "section")
+    for heading, assignments in (("Global Variable", parsed_globals),
+                                 ("Deferred", parsed_expressions)):
+        log_section_heading(
+            f"Converting {heading} Expressions", mode = "section")
 
-    # Variables may depend on other variables, so have to parse them in order
-    # Here, just try a few times to parse them
-    converted_globals = []
-    for _ in range(10):
-        for var_name, var_value in parsed_globals.items():
+        ########################################
+        # Collect and validate dependencies
+        ########################################
+        available_variables = set(environment.vars.keys()) | assignments.keys()
+        parsed_values       = {}
+        remaining_variables = {}
+        missing_references  = []
+        source_descriptions = {}
 
-            if var_name in converted_globals:
-                continue
+        for variable_name, expression in assignments.items():
+            value = parse_expression(expression)
+            parsed_values[variable_name] = value
 
-            var_value   = parse_expression(var_value)
+            line_no      = parsed_expression_line_nos.get(variable_name)
+            source_label = (heading.lower() if line_no is None
+                            else f"line {line_no}:")
+            source_descriptions[variable_name] = (
+                f'{source_label} "{variable_name} = {expression}"')
+
+            references = set()
+            if isinstance(value, str):
+                references = {
+                    match["variable"]
+                    for match in EXPRESSION_TOKEN_PATTERN.finditer(value)
+                    if match["variable"]}
+            missing_variable_names = sorted(references - available_variables)
+            if missing_variable_names:
+                missing_references.append(
+                    f"{source_descriptions[variable_name]} references "
+                    f"{', '.join(missing_variable_names)}")
+            remaining_variables[variable_name] = references & assignments.keys()
+
+        if missing_references:
+            raise ValueError("Missing references in SAD lattice.\n"
+                             + "\n".join(missing_references))
+
+        ########################################
+        # Order expressions by their dependencies
+        ########################################
+        conversion_order = []
+        while remaining_variables:
+            remaining_names      = set(remaining_variables)
+            ready_variable_names = [
+                variable_name
+                for variable_name, dependencies in remaining_variables.items()
+                if dependencies.isdisjoint(remaining_names)]
+            if not ready_variable_names:
+                # Every remaining variable still has a remaining dependency.
+                reference_chain     = []
+                unresolved_variable = next(iter(remaining_variables))
+                while unresolved_variable not in reference_chain:
+                    reference_chain.append(unresolved_variable)
+                    dependencies        = remaining_variables[
+                        unresolved_variable]
+                    unresolved_variable = min(dependencies & remaining_names)
+
+                cycle_start = reference_chain.index(unresolved_variable)
+                cycle       = reference_chain[cycle_start:]
+                details     = "\n".join(source_descriptions[name]
+                                        for name in cycle)
+                cycle_names = " -> ".join(cycle + [unresolved_variable])
+                raise ValueError(
+                    f"Expression cycle in SAD lattice. {cycle_names}\n"
+                    f"{details}")
+            conversion_order.extend(ready_variable_names)
+            for name in ready_variable_names:
+                del remaining_variables[name]
+
+        ########################################
+        # Register expressions in Xtrack
+        ########################################
+        for name in conversion_order:
             try:
-                environment[var_name] = var_value
-                converted_globals.append(var_name)
-            except KeyError:
-                continue
+                environment[name] = parsed_values[name]
+            except Exception as error:
+                raise ValueError(
+                    f"Could not evaluate expression in SAD lattice. "
+                    f"{source_descriptions[name]}\n{error}") from error
 
-    if len(converted_globals) != len(parsed_globals):
-        unparsed = sorted(
-            var_name for var_name in parsed_globals
-            if var_name not in converted_globals)
-        raise ValueError(
-            "Not all global variables could be parsed. "
-            f"Unparsed: {unparsed}")
-
-    logger.info(f"Converted {len(converted_globals)} global variables")
-
-    ########################################
-    # Create expressions
-    ########################################
-    log_section_heading("Converting Deferred Expressions", mode = "section")
-
-    # Variables may depend on other variables, so have to parse them in order
-    # Here, just try a few times to parse them
-    converted_expressions = []
-    for i in range(10):
-        for var_name, var_value in parsed_expressions.items():
-
-            if var_name in converted_expressions:
-                continue
-
-            var_value   = parse_expression(var_value)
-            try:
-                environment[var_name] = var_value
-                converted_expressions.append(var_name)
-            except Exception:
-                continue
-
-    if len(converted_expressions) != len(parsed_expressions):
-        unresolved = [
-            var_name for var_name in parsed_expressions
-            if var_name not in converted_expressions]
-        unresolved_detail = "; ".join(
-            f"line {parsed_expression_line_nos[var_name]}: "
-            f"""\"{var_name} = {parsed_expressions[var_name]}\""""
-            for var_name in unresolved)
-        raise ValueError(
-            "Not all expressions could be evaluated. "
-            "Please check your SAD lattice for invalid expression syntax. "
-            f"Unresolved: {unresolved_detail}")
-
-    logger.info(f"Converted {len(converted_expressions)} deferred expressions")
+        logger.info(f"Converted {len(conversion_order)} "
+                    f"{heading.lower()} expressions")
