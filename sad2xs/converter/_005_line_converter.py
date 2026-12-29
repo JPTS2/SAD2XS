@@ -240,6 +240,9 @@ def convert_lines(
     """
     Build every parsed SAD LINE as an Xsuite line, handling reversals.
 
+    Build referenced sublines first, using declaration order when several
+    lines are ready.
+
     A component referencing a soft-edge-fringe compound is first
     redirected there from the bare `{name}` SAD element name. Reversed
     line references (`-LINENAME`)
@@ -265,14 +268,41 @@ def convert_lines(
     Raises
     ------
     ValueError
-        If a reversed subline reference survives both reversal passes
-        (an internal-consistency check -- indicates a SAD2XS bug), or
-        if any parsed line fails to convert.
+        If the SAD line references contain a cycle, or if a reversed
+        subline reference survives both reversal passes.
     """
     ########################################
     # Get the required data
     ########################################
-    parsed_lines    = parsed_lattice_data["lines"]
+    parsed_lines = parsed_lattice_data["lines"]
+
+    remaining_lines = {}
+    for parent_line_name, components in parsed_lines.items():
+        component_names                   = (component.removeprefix("-") for component in components)
+        remaining_lines[parent_line_name] = [
+            component_name for component_name in component_names if component_name in parsed_lines]
+
+    # A line is ready once all its sublines are already in the conversion order.
+    line_order = []
+    while remaining_lines:
+        for candidate_line_name, subline_names in remaining_lines.items():
+            if not any(subline_name in remaining_lines for subline_name in subline_names):
+                break
+        else:
+            # Every remaining line references another remaining line.
+            reference_chain      = []
+            unresolved_line_name = next(iter(remaining_lines))
+            while unresolved_line_name not in reference_chain:
+                reference_chain.append(unresolved_line_name)
+                unresolved_line_name = next(
+                    subline_name for subline_name in remaining_lines[unresolved_line_name]
+                    if subline_name in remaining_lines)
+            cycle_start = reference_chain.index(unresolved_line_name)
+            cycle       = " -> ".join(reference_chain[cycle_start:] + [unresolved_line_name])
+            raise ValueError(f"Cyclic SAD LINE references: {cycle}")
+
+        line_order.append(candidate_line_name)
+        del remaining_lines[candidate_line_name]
 
     offset_marker_names = {
         name.lower()
@@ -283,14 +313,12 @@ def convert_lines(
     ########################################
     # Convert lines
     ########################################
-    converted_lines = []
-    for line, components in parsed_lines.items():
-
+    for line in line_order:
         # Work on a copy: the passes below rewrite entries in place, and
         # that must never leak back into parsed_lattice_data["lines"]
         # -- other converter stages (offset markers) rely on it staying
         # an unmutated record of what SAD actually declared.
-        components = list(components)
+        components = list(parsed_lines[line])
 
         ########################################################################
         # Handle soft-edge-fringe compound references
@@ -412,13 +440,5 @@ def convert_lines(
         environment.new_line(
             name        = line,
             components  = reverse_handled_components)
-        converted_lines.append(line)
 
-    if len(converted_lines) < len(parsed_lines):
-        unconverted = sorted(
-            line for line in parsed_lines if line not in converted_lines)
-        raise ValueError(
-            f"Converted {len(converted_lines)} lines out of {len(parsed_lines)}. "
-            f"Unconverted: {unconverted}")
-
-    logger.info(f"Converted {len(converted_lines)} lines")
+    logger.info(f"Converted {len(parsed_lines)} lines")

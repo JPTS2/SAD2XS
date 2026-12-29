@@ -35,7 +35,7 @@ description.
 
 ## Suite Total
 
-**2600 tests**, counted as instances collected by pytest, so each
+**2601 tests**, counted as instances collected by pytest, so each
 parametrisation counts separately.
 
 | Folder | Tests |
@@ -43,7 +43,7 @@ parametrisation counts separately.
 | `conversion/elements/` | 698 |
 | `sad/` | 486 |
 | `writer/elements/` | 350 |
-| `conversion/pipeline/` | 189 |
+| `conversion/pipeline/` | 190 |
 | `parser/` | 153 |
 | `conversion/` (top level) | 110 |
 | `sad_helpers/` | 83 |
@@ -56,7 +56,7 @@ parametrisation counts separately.
 | `installation/` | 194 |
 | `xtrack/` | 9 |
 | `docs/` | 14 |
-| **Total** | **2600** |
+| **Total** | **2601** |
 
 Each folder README gives the per-file breakdown, and those per-file counts sum
 to the folder totals above. Reproduce any of these with
