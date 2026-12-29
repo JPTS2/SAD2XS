@@ -929,14 +929,22 @@ def solenoid_reference_shift_corrections(
             rot_y_rad/rot_x_rad/rot_s_rad.
         """
         translation_name = f"{solenoid}_dxy"
-        rot_name = f"{solenoid}_rot"
+        rotation_name    = f"{solenoid}_rot"
 
-        line[translation_name].shift_x *= dxy_sign
-        line[translation_name].shift_y *= dxy_sign
-
-        line[rot_name].rot_y_rad *= chi_sign
-        line[rot_name].rot_x_rad *= chi_sign
-        line[rot_name].rot_s_rad *= chi_sign
+        # Apply the sign to the expression so the source knob stays live.
+        for transform_name, sign, fields in (
+                (translation_name, dxy_sign, ("shift_x", "shift_y")),
+                (rotation_name, chi_sign,
+                 ("rot_y_rad", "rot_x_rad", "rot_s_rad"))):
+            if sign == 1:
+                continue
+            transform_ref = environment.ref[transform_name]
+            for field in fields:
+                field_ref  = getattr(transform_ref, field)
+                expression = field_ref.xdeps.expr
+                value      = (field_ref.xdeps.value if expression is None
+                              else expression)
+                setattr(transform_ref, field, sign * value)
 
     # Signs verified by:
     #   test_sol_reference_transform_orbit_matches_sad_twiss      (internal marker)

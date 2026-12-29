@@ -712,6 +712,35 @@ def test_sol_bound_reference_transforms_use_current_xsuite_api(
 ########################################
 # Bound Solenoid Regions
 ########################################
+def test_bound_reference_shift_knobs_remain_live(write_lattice):
+    """
+    Both signs of the reference shift should follow the source knob.
+    """
+    lattice_path = write_lattice(
+        "DX_KNOB = 0.001;\nCHI_KNOB = 0.002;\n"
+        + _bound_solenoid_lattice(
+            bz                 = 0.1,
+            sol_in_parameters  = "DX = DX_KNOB",
+            sol_out_parameters = "DX = DX_KNOB CHI1 = CHI_KNOB"),
+        filename = "bound_reference_shift_knobs.sad")
+
+    line = s2x.convert_sad_to_xsuite(
+        sad_lattice_path = str(lattice_path),
+        output_directory = "N/A",
+        _verbose         = False,
+        _test_mode       = True)
+
+    assert line["sol_in_dxy"].shift_x == pytest.approx(-0.001)
+    assert line["sol_out_dxy"].shift_x == pytest.approx(0.001)
+    assert line["sol_out_rot"].rot_y_rad == pytest.approx(-0.002)
+
+    line.env["dx_knob"] = 0.002
+    line.env["chi_knob"] = 0.004
+    assert line["sol_in_dxy"].shift_x == pytest.approx(-0.002)
+    assert line["sol_out_dxy"].shift_x == pytest.approx(0.002)
+    assert line["sol_out_rot"].rot_y_rad == pytest.approx(-0.004)
+
+
 def test_sol_pipeline_converts_elements_between_bound_solenoids(write_lattice):
     """
     Elements between bound SOL markers should be converted into solenoid regions.
