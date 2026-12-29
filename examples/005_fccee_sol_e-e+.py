@@ -53,10 +53,15 @@ for column in ("betx", "bety", "alfx", "alfy"):
 ################################################################################
 # Load Reference Data
 ################################################################################
+# SAD currently initializes the beam envelope even with the interaction disabled.
+BEAMBEAM_ENVELOPE = """
+Element[{"BX", "BY", "EMITX", "EMITY", "DP", "SIGMAZ"}, "FBMBM"] =
+    {1, 1, 1e-9, 1e-11, .001, .001};"""
+
 s2x.sad_helpers.rebuild_sad_lattice(
     lattice_filepath            = SAD_LATTICE_PATH,
     line_name                   = LINE_NAME,
-    additional_commands         = """
+    additional_commands         = BEAMBEAM_ENVELOPE + """
 LINE["DISFRIN", "ESL*"]     = 1;
 LINE["DISFRIN", "ESR*"]     = 1;
 LINE["DISFRIN", "ESCR*"]    = 1;
@@ -75,7 +80,7 @@ twp_sad = s2x.sad_helpers.twiss_sad(
     rfsw                        = True,
     reverse_element_order       = False,
     reverse_survey_horizontal   = False,
-    additional_commands         = "")
+    additional_commands         = BEAMBEAM_ENVELOPE)
 twp_sad_rebuilt = s2x.sad_helpers.twiss_sad(
     lattice_filepath            = REBUILT_SAD_LATTICE_PATH,
     line_name                   = LINE_NAME,
@@ -93,7 +98,7 @@ twe_sad = s2x.sad_helpers.twiss_sad(
     rfsw                        = True,
     reverse_element_order       = False,
     reverse_survey_horizontal   = True,
-    additional_commands         = "")
+    additional_commands         = BEAMBEAM_ENVELOPE)
 twe_sad_rebuilt = s2x.sad_helpers.twiss_sad(
     lattice_filepath            = REBUILT_SAD_LATTICE_PATH,
     line_name                   = LINE_NAME,
