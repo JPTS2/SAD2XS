@@ -90,12 +90,21 @@ def _split_element_bodies(element_section: str, line_no: int | None = None) -> l
 
 
 ################################################################################
-# Deferred Expression Numeric Literal Detection
+# Deferred Expression Tokens
 ################################################################################
 # Matches plain decimal/exponential numeric literals only (e.g. "1.0", "-.5",
 # "1.0e9"), never bare words like "inf"/"nan" that Python's float() would
 # otherwise silently accept as floating-point special values.
 NUMERIC_LITERAL_PATTERN = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?")
+
+
+# Consume numbers and function names before capturing variable names.
+EXPRESSION_TOKEN_PATTERN = re.compile(
+    rf"{NUMERIC_LITERAL_PATTERN.pattern}"
+    r"|[a-z_.][a-z0-9_.%]*\s*(?=\()"
+    r"|(?P<variable>[a-z_.][a-z0-9_.%]*)",
+    re.IGNORECASE)
+
 
 ################################################################################
 # Element Parameter Parsing
@@ -804,8 +813,13 @@ def parse_sad_file(
     ############################################################################
     log_section_heading("Parsing Deferred Expressions", mode = "section")
 
+    ########################################
+    # Collect assignments
+    ########################################
+    assignments             = []
+    last_assignment_indices = {}
+    variables_to_reassign   = set()
     for line_no, section in parsed_sections[:]:
-        section_command = section.split()[0]
 
         ########################################
         # If no equals sign, skip the section
@@ -832,7 +846,7 @@ def parse_sad_file(
         # Split information based on the equals sign
         ########################################
         try:
-            variable, expression = section.split("=")
+            variable_name, expression = section.split("=")
             expression = " ".join(expression.split())
         except ValueError:
             raise ValueError(
@@ -840,38 +854,71 @@ def parse_sad_file(
                 """Expected format "name = expression".""")
 
         ########################################
-        # Convert to Float if Possible
+        # Record which variables are reassigned
         ########################################
-        # A strict numeric-literal regex (not bare float()) so that variable
-        # references such as "INF" or "NAN" are never mistaken for the
-        # floating-point special values Python's float() would parse them as.
+        # Track the last write so earlier reads can keep their value.
+        assignment_index = len(assignments)
+        if variable_name in last_assignment_indices:
+            variables_to_reassign.add(variable_name)
+        last_assignment_indices[variable_name] = assignment_index
+        assignments.append((variable_name, expression, line_no))
+
+    ########################################
+    # Resolve assignments in source order
+    ########################################
+    for assignment_index, assignment in enumerate(assignments):
+        variable_name, expression, line_no = assignment
+
+        ########################################
+        # Convert numeric literals
+        ########################################
         if NUMERIC_LITERAL_PATTERN.fullmatch(expression):
-            cleaned_expressions[variable] = float(expression)
-            cleaned_expression_line_numbers[variable] = line_no
-            continue
+            expression = float(expression)
+        elif variables_to_reassign:
+
+            ########################################
+            # Preserve earlier assignments
+            ########################################
+            # An alias can still refer to a variable reassigned later.
+            substitutions         = {}
+            remaining_expressions = [(variable_name, expression)]
+            while remaining_expressions:
+                earlier_variable, earlier_value = remaining_expressions[-1]
+                matches = (EXPRESSION_TOKEN_PATTERN.finditer(earlier_value)
+                           if isinstance(earlier_value, str) else ())
+                for match in matches:
+                    reference_name = match["variable"]
+                    if (reference_name in cleaned_expressions
+                            and reference_name not in substitutions):
+                        # Keep cycles symbolic so the converter can report them.
+                        substitutions[reference_name] = reference_name
+                        reference_value = cleaned_expressions[reference_name]
+                        remaining_expressions.append(
+                            (reference_name, reference_value))
+                        break
+                else:
+                    remaining_expressions.pop()
+                    resolved_value = earlier_value
+                    if isinstance(earlier_value, str):
+                        resolved_value = EXPRESSION_TOKEN_PATTERN.sub(
+                            lambda match: substitutions.get(
+                                match["variable"], match[0]),
+                            earlier_value)
+                    if not remaining_expressions:
+                        expression = resolved_value
+                    elif (earlier_variable in variables_to_reassign
+                          or resolved_value != earlier_value):
+                        substitutions[earlier_variable] = (
+                            f"({resolved_value})")
 
         ########################################
-        # Check if the expression is duplicated
+        # Store the expression and source line
         ########################################
-        if variable not in cleaned_expressions:
-            cleaned_expressions[variable] = expression
-            cleaned_expression_line_numbers[variable] = line_no
-            continue
-        else:
-            ########################################
-            # If duplicate, create new with all dependencies
-            ########################################
-            previous_expression = cleaned_expressions[variable]
-
-            if isinstance(previous_expression, float):
-                previous_expression = str(previous_expression)
-
-            new_expression      = expression.replace(
-                variable, previous_expression)
-
-            cleaned_expressions[variable] = new_expression
-            cleaned_expression_line_numbers[variable] = line_no
-            continue
+        cleaned_expressions[variable_name]             = expression
+        cleaned_expression_line_numbers[variable_name] = line_no
+        # Reads after the last assignment can stay linked to this name.
+        if assignment_index == last_assignment_indices[variable_name]:
+            variables_to_reassign.discard(variable_name)
 
     ############################################################################
     # Address missing momentum and mass and charge

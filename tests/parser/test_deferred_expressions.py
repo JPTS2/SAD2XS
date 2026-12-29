@@ -207,76 +207,36 @@ def test_deferred_expression_dependency_chain_converts_to_environment(write_latt
     assert environment["c"] == pytest.approx(3.0), (
         "Second dependent expression should resolve in the environment.")
 
-def test_ten_step_deferred_expression_dependency_chain_converts(write_lattice):
-    """
-    A ten-step dependency chain should convert fully.
-    """
+def test_reverse_order_chain_converts_and_remains_live(write_lattice):
+    """A chain in reverse dependency order resolves and retains its knob."""
+    assignments = "\n".join(f"A{i} = A{i - 1} + 1.0;" for i in range(24, 1, -1))
     lattice_path = write_lattice(
-        """\
-        MOMENTUM = 1.0 GEV;
-        A1 = 1.0;
-        A2 = A1 + 1.0;
-        A3 = A2 + 1.0;
-        A4 = A3 + 1.0;
-        A5 = A4 + 1.0;
-        A6 = A5 + 1.0;
-        A7 = A6 + 1.0;
-        A8 = A7 + 1.0;
-        A9 = A8 + 1.0;
-        A10 = A9 + 1.0;
-        """,
-        filename = "deferred_expression_ten_step_dependency.sad")
+        f"MOMENTUM = 1.0 GEV;\n{assignments}\nA1 = 1.0;",
+        filename = "deferred_expression_reverse_order_chain.sad")
 
     _, environment = parse_and_convert_expressions(lattice_path)
 
-    assert environment["a10"] == pytest.approx(10.0), (
-        "Ten-step deferred expression chains should resolve fully.")
-
-def test_eleven_step_deferred_expression_dependency_chain_converts(write_lattice):
-    """
-    Dependency resolution should not be limited by the current 10-pass loop.
-    """
-    lattice_path = write_lattice(
-        """\
-        MOMENTUM = 1.0 GEV;
-        A1 = 1.0;
-        A2 = A1 + 1.0;
-        A3 = A2 + 1.0;
-        A4 = A3 + 1.0;
-        A5 = A4 + 1.0;
-        A6 = A5 + 1.0;
-        A7 = A6 + 1.0;
-        A8 = A7 + 1.0;
-        A9 = A8 + 1.0;
-        A10 = A9 + 1.0;
-        A11 = A10 + 1.0;
-        """,
-        filename = "deferred_expression_eleven_step_dependency.sad")
-
-    _, environment = parse_and_convert_expressions(lattice_path)
-
-    assert environment["a11"] == pytest.approx(11.0), (
-        "Deferred expression dependency resolution should handle chains longer "
-        "than ten expressions.")
+    assert environment["a24"] == pytest.approx(24.0)
+    environment["a1"] = 3.0
+    assert environment["a24"] == pytest.approx(26.0)
 
 def test_out_of_order_deferred_expression_dependencies_convert(write_lattice):
     """
-    Out-of-order dependencies should resolve after repeated conversion passes.
+    Dotted variables, intrinsics and globals can appear in forward references.
     """
     lattice_path = write_lattice(
         """\
         MOMENTUM = 1.0 GEV;
-        C = B + 1.0;
+        C = SQRT (B.1) + P0C / 1E9;
         A = 1.0;
-        B = A + 1.0;
+        B.1 = A + 3.0;
         """,
         filename = "deferred_expression_out_of_order.sad")
 
     _, environment = parse_and_convert_expressions(lattice_path)
 
     assert environment["c"] == pytest.approx(3.0), (
-        "Out-of-order expression dependencies should resolve after repeated "
-        "conversion passes.")
+        "Forward references, intrinsics and globals should resolve.")
 
 def test_element_expression_uses_converted_deferred_expression(write_lattice):
     """
@@ -318,47 +278,32 @@ def test_intrinsic_function_deferred_expression_converts(write_lattice):
         "SAD intrinsic function expressions should resolve in the environment.")
 
 def test_unresolved_deferred_expression_dependency_raises_clear_error(write_lattice):
-    """
-    Missing dependencies should raise a clear conversion error.
-    """
+    """Report missing names and their source expressions."""
     lattice_path = write_lattice(
         """\
         MOMENTUM = 1.0 GEV;
         A = MISSING + 1.0;
+        B = SIN(OTHER_MISSING) + A;
         """,
         filename = "deferred_expression_unresolved.sad")
 
     parsed = parse_sad_file(str(lattice_path), Config(_verbose = False))
     environment = xt.Environment()
 
-    with pytest.raises(ValueError, match = "Not all expressions"):
+    with pytest.raises(ValueError, match = "Missing references") as error:
         convert_expressions(
             parsed_lattice_data = parsed,
             environment         = environment)
 
-def test_unresolved_deferred_expression_error_cites_line_and_expression(write_lattice):
-    """
-    The conversion error should name the specific unresolved variable, its
-    source line number, and its expression text — not just a blanket
-    failure — so a bad expression can be found directly without a debugger.
-    """
-    lattice_path = write_lattice(
-        """\
-        MOMENTUM = 1.0 GEV;
-        L0 = 1.0;
-        DL = 0.5;
-
-        A = MISSING + 1.0;
-        """,
-        filename = "deferred_expression_unresolved_cites_line.sad")
-
-    parsed = parse_sad_file(str(lattice_path), Config(_verbose = False))
-    environment = xt.Environment()
-
-    with pytest.raises(ValueError, match = r"""line 5: "a = missing \+ 1\.0\""""):
-        convert_expressions(
-            parsed_lattice_data = parsed,
-            environment         = environment)
+    message = str(error.value)
+    assert 'line 2: "a = missing + 1.0" references missing' in message
+    assert (
+        'line 3: "b = sin(other_missing) + a" references other_missing'
+        in message)
+    environment["missing"] = 2.0
+    environment["other_missing"] = 3.0
+    assert "a" not in environment.vars
+    assert "b" not in environment.vars
 
 def test_circular_deferred_expression_dependency_raises_clear_error(write_lattice):
     """
@@ -375,7 +320,11 @@ def test_circular_deferred_expression_dependency_raises_clear_error(write_lattic
     parsed = parse_sad_file(str(lattice_path), Config(_verbose = False))
     environment = xt.Environment()
 
-    with pytest.raises(ValueError, match = "Not all expressions"):
+    with pytest.raises(
+            ValueError, match = "Expression cycle.*a -> b -> a") as error:
         convert_expressions(
             parsed_lattice_data = parsed,
             environment         = environment)
+
+    assert 'line 2: "a = b + 1.0"' in str(error.value)
+    assert 'line 3: "b = a + 1.0"' in str(error.value)
