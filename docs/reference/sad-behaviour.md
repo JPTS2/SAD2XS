@@ -884,6 +884,8 @@ A `-` may sit on either side of the `*`, and one on each side cancels:
 
 `-2*CELL` and `2*-CELL` give identical element sequences. `-2*-CELL` runs
 forwards: the two signs cancel rather than compounding.
+The same cancellation applies to longer sign sequences, even with spaces.
+For example, `- - CELL` runs forwards and `--2*---CELL` gives `-CELL -CELL`.
 
 ### Rejected forms
 

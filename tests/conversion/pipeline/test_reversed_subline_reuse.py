@@ -31,6 +31,7 @@ DRIFT       D1      = (L = 1.0)
             D2      = (L = 2.0);
 
 QUAD        Q1      = (L = 0.5 K1 = 0.1);
+BEND        B1      = (L = 1.0 ANGLE = 0.1 AE1 = 0.02 AE2 = 0.07);
 
 MARK        START   = ()
             END     = ();
@@ -38,8 +39,9 @@ MARK        START   = ()
 LINE        ARC1    = (START -SUB END);
 LINE        ARC2    = (START -SUB END);
 LINE        ARC3    = (START SUB END);
-LINE        SUB     = (D1 Q1 D2);
+LINE        SUB     = (D1 Q1 B1 D2);
 LINE        AUX     = (START END);
+LINE        ARC4    = (-ARC1);
 """
 
 ################################################################################
@@ -85,7 +87,7 @@ def test_reversed_subline_reused_by_two_lines_keeps_element_order(write_lattice)
         _verbose          = False,
         _test_mode        = True)
 
-    expected = ["start", "d2", "q1", "d1", "end"]
+    expected = ["start", "d2", "-b1", "q1", "d1", "end"]
 
     assert list(line.element_names) == expected, (
         f"\"-SUB\" should expand to {expected[1:-1]}. "
@@ -95,7 +97,11 @@ def test_reversed_subline_reused_by_two_lines_keeps_element_order(write_lattice)
         "The second line reusing the reversed subline should hold the same "
         f"elements as the first. Got: {list(line.env.lines['arc2'].element_names)}.")
 
-    assert list(line.env.lines["arc3"].element_names) == ["start", "d1", "q1", "d2", "end"]
+    forward = ["start", "d1", "q1", "b1", "d2", "end"]
+    assert list(line.env.lines["arc3"].element_names) == forward
+    assert list(line.env.lines["arc4"].element_names) == [
+        "end", "d1", "q1", "b1", "d2", "start"], (
+        "Reversing ARC1 should restore the original bend and subline order.")
 
 
 ################################################################################
