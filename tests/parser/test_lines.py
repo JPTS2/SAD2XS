@@ -96,7 +96,7 @@ def test_comma_separated_line_preserves_reversed_components(write_lattice):
         """\
         MOMENTUM = 1.0 GEV;
         LINE SUB = (A B);
-        LINE RING_REV = (A, -SUB, C);
+        LINE RING_REV = (A, -SUB, --SUB, ---SUB, ----SUB, - - SUB, --2*---SUB, C);
         """,
         filename = "line_reversal.sad")
 
@@ -104,8 +104,9 @@ def test_comma_separated_line_preserves_reversed_components(write_lattice):
 
     assert parsed["lines"]["sub"] == ["a", "b"], (
         "Referenced sub-lines should parse before reversal checks.")
-    assert parsed["lines"]["ring_rev"] == ["a", "-sub", "c"], (
-        "Comma handling should preserve reversed line reference tokens.")
+    assert parsed["lines"]["ring_rev"] == [
+        "a", "-sub", "sub", "-sub", "sub", "sub", "-sub", "-sub", "c"], (
+        "Comma handling should preserve line references after signs cancel.")
 
 def test_empty_line_definition_is_parsed_as_empty_component_list(write_lattice):
     """

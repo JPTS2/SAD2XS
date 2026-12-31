@@ -9,7 +9,7 @@ See LICENSE for details.
 
 Authors:    John P. T. Salvesen
 Email:      john.salvesen@cern.ch
-Date:       2026-09-07
+Date:       2026-12-31
 ================================================================================
 """
 
@@ -355,12 +355,13 @@ def convert_lines(
                 reversed_line_elements  = list(reversed(reversed_line_elements))
 
                 # Negate the individual elements
-                reversed_line_elements  = [f"-{elem}" for elem in reversed_line_elements]
-
                 reverse_handled_components  = []
                 for component in reversed_line_elements:
-                    component = create_reversed_component(
-                        component, environment, offset_marker_names)
+                    if component.startswith("-"):
+                        component = component[1:]
+                    else:
+                        component = create_reversed_component(
+                            f"-{component}", environment, offset_marker_names)
                     reverse_handled_components.append(component)
 
                 environment.new_line(
@@ -402,12 +403,13 @@ def convert_lines(
                     # traverses those maps in the opposite order.
                     reversed_line_elements.reverse()
 
-                reversed_line_elements  = [f"-{elem}" for elem in reversed_line_elements]
-
                 reverse_handled_components  = []
                 for component in reversed_line_elements:
-                    component = create_reversed_component(
-                        component, environment, offset_marker_names)
+                    if component.startswith("-"):
+                        component = component[1:]
+                    else:
+                        component = create_reversed_component(
+                            f"-{component}", environment, offset_marker_names)
                     reverse_handled_components.append(component)
 
                 environment.new_line(

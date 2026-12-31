@@ -9,7 +9,7 @@ See LICENSE for details.
 
 Authors:    John P. T. Salvesen
 Email:      john.salvesen@cern.ch
-Date:       2026-09-08
+Date:       2026-12-31
 ================================================================================
 """
 
@@ -649,6 +649,9 @@ def parse_sad_file(
                 line_content    = line_content.replace("(", "")
                 line_content    = line_content.replace("\n", " ")
                 line_content    = line_content.replace("\t", " ")
+
+                # SAD reads "- QF" as "-QF".
+                line_content    = line_content.replace("- ", "-")
                 line_content    = line_content.replace(",", " ")
 
                 # Remove the whitespace around the repetition "*"
@@ -660,13 +663,22 @@ def parse_sad_file(
 
                     # Repeated elements take the form N*NAME
                     if "*" not in element:
-                        line_elements.append(element)
+                        name = element.lstrip("-")
+                        if not name:
+                            raise ValueError(
+                                f"line {line_no}: Malformed LINE definition -- "
+                                "expected a name after the reversal signs in "
+                                f"{element!r}.")
+                        # Each pair of minus signs cancels in SAD.
+                        n_signs = len(element) - len(name)
+                        sign    = "-" if n_signs % 2 else ""
+                        line_elements.append(f"{sign}{name}")
                         continue
 
                     # A "*" in a LINE is only ever a repetition count, so
                     # anything else is malformed: docs/reference/sad-behaviour.md
                     repetition  = re.match(
-                        r"^(-?)([1-9]\d*)\*(-?)([^*]+)$", element)
+                        r"^(-*)([1-9]\d*)\*(-*)([^*-][^*]*)$", element)
                     if repetition is None:
                         raise ValueError(
                             f"line {line_no}: Malformed LINE definition -- "
@@ -676,7 +688,8 @@ def parse_sad_file(
                     count_sign, count, name_sign, name = repetition.groups()
 
                     # -1 * -NAME becomes NAME not -NAME
-                    sign    = "-" if bool(count_sign) != bool(name_sign) else ""
+                    n_signs = len(count_sign) + len(name_sign)
+                    sign    = "-" if n_signs % 2 else ""
                     line_elements.extend([f"{sign}{name}"] * int(count))
 
                 cleaned_lines[line_name] = line_elements
